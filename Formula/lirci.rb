@@ -5,8 +5,8 @@ class Lirci < Formula
 
   desc "Commit-bound local CI diagnostics on Apple Silicon"
   homepage "https://github.com/artgurianov/lirci"
-  url "https://github.com/artgurianov/lirci/releases/download/v0.1.0/lirci-0.1.0.tar.gz"
-  sha256 "3614826d87d4332c709595db92696f8bf8eb7619554bbfe76e3bb146bd39b604"
+  url "https://github.com/artgurianov/lirci/releases/download/v0.2.0/lirci-0.2.0.tar.gz"
+  sha256 "917107c224430c1807025a115dbfb1778d35b0caeeb54590a8014fa7c47b0307"
   license "Apache-2.0"
 
   depends_on :macos
