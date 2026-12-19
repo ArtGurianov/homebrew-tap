@@ -5,9 +5,9 @@ class Lirci < Formula
 
   desc "Commit-bound local CI diagnostics on Apple Silicon"
   homepage "https://github.com/artgurianov/lirci"
-  url "https://github.com/ArtGurianov/lirci/releases/download/v0.4.0/lirci-0.4.0.tar.gz"
-  version "0.4.0"
-  sha256 "a9d2aca24d1b74e0a60199c4c6e5f469577f60d0b29d5c2eee36031281732f86"
+  url "https://github.com/ArtGurianov/lirci/releases/download/v0.5.0/lirci-0.5.0.tar.gz"
+  version "0.5.0"
+  sha256 "81b67bf8446d04715c6b71c8a7492c460ef459e9081c85f8bff9b7845781acda"
   license "Apache-2.0"
 
   depends_on :macos
@@ -69,5 +69,32 @@ class Lirci < Formula
     assert_equal ["lint"], result.fetch("jobs").map { |job| job.fetch("id") }
     assert_match "compat", shell_output("#{bin}/lirci --help")
     assert_match "warm", shell_output("#{bin}/lirci cache --help")
+
+    (testpath/"scripts/ci-local").mkpath
+    (testpath/"scripts/ci-local/lirci.json").write JSON.generate({
+      schema: 1, workflow: "workflow.yml", tools: {}, worker_image: "sha256:" + ("a" * 64),
+      service_images: {}, resource_label: "formula", repository: "fixture/synthetic",
+      guest_docker: false, cache: "", reuse: [],
+    })
+    (testpath/"lirci.yml").write <<~YAML
+      schema: 1
+      adapter: scripts/ci-local/lirci.json
+      profiles:
+        fast:
+          parallel: 4
+    YAML
+    assert JSON.parse(shell_output("#{bin}/lirci config validate")).fetch("valid")
+    system git, "add", "lirci.yml", "scripts/ci-local/lirci.json"
+    system git, "-c", "core.hooksPath=/dev/null", "-c", "commit.gpgsign=false",
+                "-c", "user.name=Formula Test", "-c", "user.email=formula@example.invalid",
+                "commit", "--quiet", "-m", "Record the synthetic manifest"
+    launcher = shell_output("#{git} rev-parse HEAD").strip
+    File.write(testpath/"lirci.yml", "invalid working tree")
+    manifest_args = "--launcher #{launcher} --manifest lirci.yml --profile fast"
+    resolved = JSON.parse(shell_output("#{bin}/lirci config show --resolved #{manifest_args} --parallel 1"))
+    assert_equal({ "value" => 1, "source" => "cli" }, resolved.fetch("settings").fetch("parallel"))
+    compat = "#{bin}/lirci compat plan --repo . --head #{launcher} --base #{sha} --event workflow_dispatch"
+    assert_equal JSON.parse(shell_output("#{compat} --launcher #{launcher}")),
+                 JSON.parse(shell_output("#{compat} #{manifest_args}"))
   end
 end
