@@ -5,8 +5,9 @@ class Lirci < Formula
 
   desc "Commit-bound local CI diagnostics on Apple Silicon"
   homepage "https://github.com/artgurianov/lirci"
-  url "https://github.com/artgurianov/lirci/releases/download/v0.3.0/lirci-0.3.0.tar.gz"
-  sha256 "092cf6562b1b870ace305df07d01057c5f581b2ce1e3d01cfad22537efb4dc5b"
+  url "https://github.com/ArtGurianov/lirci/releases/download/v0.4.0/lirci-0.4.0.tar.gz"
+  version "0.4.0"
+  sha256 "a9d2aca24d1b74e0a60199c4c6e5f469577f60d0b29d5c2eee36031281732f86"
   license "Apache-2.0"
 
   depends_on :macos
@@ -66,5 +67,7 @@ class Lirci < Formula
     sha = shell_output("#{git} rev-parse HEAD").strip
     result = JSON.parse(shell_output("#{bin}/lirci plan --repo . --sha #{sha} --workflow workflow.yml"))
     assert_equal ["lint"], result.fetch("jobs").map { |job| job.fetch("id") }
+    assert_match "compat", shell_output("#{bin}/lirci --help")
+    assert_match "warm", shell_output("#{bin}/lirci cache --help")
   end
 end
