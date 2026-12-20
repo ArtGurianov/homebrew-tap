@@ -3,11 +3,11 @@ require "json"
 class Lirci < Formula
   include Language::Python::Virtualenv
 
-  desc "Commit-bound local CI diagnostics on Apple Silicon"
-  homepage "https://github.com/artgurianov/lirci"
-  url "https://github.com/ArtGurianov/lirci/releases/download/v0.6.0/lirci-0.6.0.tar.gz"
-  version "0.6.0"
-  sha256 "5d07933cf529a38777981d15a9b9f21cf151295fb19b76269ee63d512edb99b6"
+  desc "Agent-native local CI with verifiable job reuse on Apple Silicon"
+  homepage "https://lirci.artgurianov.com"
+  url "https://github.com/ArtGurianov/lirci/releases/download/v0.7.0/lirci-0.7.0.tar.gz"
+  version "0.7.0"
+  sha256 "427940e40392969b7fd7c161a6e968317664e633697c6952da60ea82920d5735"
   license "Apache-2.0"
 
   depends_on :macos
@@ -96,5 +96,20 @@ class Lirci < Formula
     compat = "#{bin}/lirci compat plan --repo . --head #{launcher} --base #{sha} --event workflow_dispatch"
     assert_equal JSON.parse(shell_output("#{compat} --launcher #{launcher}")),
                  JSON.parse(shell_output("#{compat} #{manifest_args}"))
+
+    # Verify packaged VM templates and MCP stdio JSON-RPC handshake
+    vm_out = JSON.parse(shell_output(
+      "#{bin}/lirci vm init --dry-run --profile rosetta " \
+      "--image-path releases/noble/release-20261213/ubuntu-24.04-server-cloudimg-arm64.img " \
+      "--image-sha256 #{"d" * 64}"
+    ))
+    assert vm_out.fetch("dry_run")
+    assert_equal "rosetta", vm_out.fetch("profile")
+
+    mcp_in = %({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26"}}\n{"jsonrpc":"2.0","id":2,"method":"tools/list"}\n)
+    mcp_out = pipe_output("#{bin}/lirci mcp", mcp_in, 0)
+    lines = mcp_out.lines.map { |l| JSON.parse(l) }
+    assert_equal version.to_s, lines[0].dig("result", "serverInfo", "version")
+    assert_equal 8, lines[1].dig("result", "tools").length
   end
 end
