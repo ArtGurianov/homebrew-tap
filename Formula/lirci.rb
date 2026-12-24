@@ -5,13 +5,14 @@ class Lirci < Formula
 
   desc "Agent-native local CI with verifiable job reuse on Apple Silicon"
   homepage "https://lirci.artgurianov.com"
-  url "https://github.com/ArtGurianov/lirci/releases/download/v0.7.0/lirci-0.7.0.tar.gz"
-  version "0.7.0"
-  sha256 "427940e40392969b7fd7c161a6e968317664e633697c6952da60ea82920d5735"
+  url "https://github.com/ArtGurianov/lirci/releases/download/v0.8.0/lirci-0.8.0.tar.gz"
+  version "0.8.0"
+  sha256 "fbbcfa68a7765f3bec48f66648d9dbdfffb52efbecaa37d40bd02f6747e1fa5e"
   license "Apache-2.0"
 
   depends_on :macos
   depends_on arch: :arm64
+  depends_on "gh"
   depends_on "git"
   depends_on "libyaml"
   depends_on "lima"
@@ -69,6 +70,8 @@ class Lirci < Formula
     assert_equal ["lint"], result.fetch("jobs").map { |job| job.fetch("id") }
     assert_match "compat", shell_output("#{bin}/lirci --help")
     assert_match "warm", shell_output("#{bin}/lirci cache --help")
+    assert_match "--squash-last", shell_output("#{bin}/lirci batch plan --help")
+    assert_match "--trusted-code", shell_output("#{bin}/lirci batch review --help")
 
     (testpath/"scripts/ci-local").mkpath
     (testpath/"scripts/ci-local/lirci.json").write JSON.generate({
